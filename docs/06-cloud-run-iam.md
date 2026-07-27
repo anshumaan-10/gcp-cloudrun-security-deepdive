@@ -1,9 +1,50 @@
 # 06 — Cloud Run IAM: Private Access, Service Accounts & IAP
 
-> **Status:** ✅ LIVE  
-> - `allUsers` invoker removed  
-> - Compute SA `815278883793-compute@developer.gserviceaccount.com` has `roles/run.invoker`  
-> - Admin `admin@devsecopswithanshu.com` has `roles/run.invoker`
+> **Status:** ✅ LIVE
+> - Ingress = `internal-and-cloud-load-balancing` — direct `*.run.app` URL blocked from internet
+> - `allUsers` invoker granted — required for LB/NEG to forward traffic (see explanation below)
+> - Compute SA + admin user also have `roles/run.invoker`
+> - Security enforced by **ingress + Cloud Armor**, not IAM alone
+
+---
+
+## ⚠️ Critical Concept: The Two-Layer Security Model
+
+This is the **most misunderstood part** of Cloud Run security. People assume removing `allUsers` from the invoker binding is what makes a service secure. It's not that simple.
+
+Cloud Run has two completely independent access controls:
+
+```
+Layer 1: INGRESS (Network gate)
+   Controls: Which network paths can reach the service?
+   Set on  : The Cloud Run service itself
+   Values  : all | internal | internal-and-cloud-load-balancing
+
+Layer 2: IAM (Identity gate)
+   Controls: Which identities can invoke the service?
+   Set on  : IAM policy binding on the service
+   Values  : allUsers | specific SA | specific user | group
+```
+
+### The correct IAM pattern depends on your use case:
+
+| Use Case | Ingress setting | IAM `allUsers` | Why |
+|---|---|---|---|
+| **Public service via LB** (this setup) | `internal-and-cloud-load-balancing` | ✅ **Grant it** | LB/NEG forwards traffic unauthenticated. Ingress IS the security gate. |
+| **Private API, machine-to-machine only** | `internal` | ❌ Remove it | Only specific SAs should call. No LB involved. |
+| **Fully public service** | `all` | ✅ Grant it | Intentionally public, no auth. |
+| **Internal service + IAP for humans** | `internal-and-cloud-load-balancing` | ❌ Remove it | IAP handles auth and adds signed JWT. |
+
+### Why `allUsers` is correct for this LB-fronted setup:
+
+When the load balancer's Serverless NEG calls Cloud Run, it does **not** attach an authentication token. It forwards the request as-is. If `allUsers` is not granted, the LB gets a `403 Forbidden` — which is what happened when we tried removing it.
+
+The security in this architecture comes from:
+1. **Ingress** — direct `*.run.app` URL returns 403 to the internet
+2. **Cloud Armor** — WAF, rate limiting, DDoS protection at the LB edge
+3. **TLS** — HTTPS only, HTTP redirects to HTTPS
+
+Removing `allUsers` only makes sense when using **IAP** (which adds an auth token before forwarding) or when the service is purely internal (machine-to-machine with explicit SA bindings).
 
 ---
 
@@ -82,64 +123,84 @@ gcloud run services update hello \
 
 ## Layer 2: IAM Authentication Deep Dive
 
-### The `allUsers` Problem
+### Understanding `allUsers` — When to Grant, When to Remove
 
-When you create a Cloud Run service with `--allow-unauthenticated`, GCP adds this IAM binding:
+When you create a Cloud Run service with `--allow-unauthenticated`, GCP adds:
 
 ```yaml
 bindings:
 - members:
-  - allUsers       # ← This means "everyone, authenticated or not"
+  - allUsers       # ← "everyone, no auth token required"
   role: roles/run.invoker
 ```
 
-This allows **any** caller — no auth token required. Even with ingress control, you want this removed.
+**For this setup (LB-fronted public service): keep `allUsers`.**
+
+The Serverless NEG on the load balancer does not attach auth tokens. If you remove `allUsers`, the LB gets `403 Forbidden` and nothing reaches Cloud Run. The network security is enforced by `ingress=internal-and-cloud-load-balancing`, not by IAM.
 
 **Current IAM policy on `hello`:**
 ```yaml
 bindings:
 - members:
+  - allUsers                                               # LB can call through
   - serviceAccount:815278883793-compute@developer.gserviceaccount.com
   - user:admin@devsecopswithanshu.com
   role: roles/run.invoker
 ```
 
-`allUsers` is NOT present — the service requires authentication.
+**When SHOULD you remove `allUsers`?**
+- When using **IAP** — IAP adds authentication headers before forwarding, so explicit identities work
+- When the service is **internal only** — only specific SAs should call it, no browser traffic
+- When using **service-to-service auth** — callers always attach ID tokens
 
 ---
 
-### How to Remove `allUsers` (Already Done)
+### How to Manage IAM Bindings
 
 ```bash
-gcloud run services remove-iam-policy-binding hello \
-  --region=europe-west1 \
+PROJECT="avian-voice-433417-d5"
+REGION="europe-west1"
+SERVICE="hello"
+
+# View current IAM policy
+gcloud run services get-iam-policy ${SERVICE} \
+  --region=${REGION} \
+  --project=${PROJECT}
+
+# Grant allUsers (required for LB/NEG traffic — this setup)
+gcloud run services add-iam-policy-binding ${SERVICE} \
+  --region=${REGION} \
   --member="allUsers" \
   --role="roles/run.invoker" \
-  --project=avian-voice-433417-d5
+  --project=${PROJECT}
+
+# Remove allUsers (only if using IAP or purely internal)
+gcloud run services remove-iam-policy-binding ${SERVICE} \
+  --region=${REGION} \
+  --member="allUsers" \
+  --role="roles/run.invoker" \
+  --project=${PROJECT}
+
+# Grant a specific service account (machine-to-machine)
+gcloud run services add-iam-policy-binding ${SERVICE} \
+  --region=${REGION} \
+  --member="serviceAccount:my-sa@${PROJECT}.iam.gserviceaccount.com" \
+  --role="roles/run.invoker" \
+  --project=${PROJECT}
+
+# Grant a specific user
+gcloud run services add-iam-policy-binding ${SERVICE} \
+  --region=${REGION} \
+  --member="user:you@yourdomain.com" \
+  --role="roles/run.invoker" \
+  --project=${PROJECT}
 ```
 
 **GCP Console:**
-1. Go to **Cloud Run** → click `hello` → **Security** tab
-2. Under **Authentication** → uncheck **Allow unauthenticated invocations**
-3. OR: Go to **Permissions** tab → find `allUsers` → click delete (trash icon)
-
----
-
-### How Authentication Works for Serverless NEGs
-
-When the load balancer's Serverless NEG calls Cloud Run, it uses **Google's internal service identity**. This is a system-managed service account that GCP automatically grants `roles/run.invoker` to when you create a Serverless NEG.
-
-You do NOT need to manually manage this. The LB→Cloud Run call is always authenticated by GCP internally, regardless of your IAM policy.
-
-**However**, you should explicitly grant the Compute default SA to be safe:
-
-```bash
-gcloud run services add-iam-policy-binding hello \
-  --region=europe-west1 \
-  --member="serviceAccount:815278883793-compute@developer.gserviceaccount.com" \
-  --role="roles/run.invoker" \
-  --project=avian-voice-433417-d5
-```
+1. Go to **Cloud Run** → click `hello` → **Security** tab (or **Permissions** tab)
+2. To allow unauthenticated: check **Allow unauthenticated invocations**
+3. To add specific principals: **Permissions** tab → **Add principal** → enter email → role: `Cloud Run Invoker`
+4. To remove: click the trash icon next to the binding
 
 ---
 

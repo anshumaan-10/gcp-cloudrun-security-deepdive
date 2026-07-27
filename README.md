@@ -812,19 +812,20 @@ Backend Service: ext-cloudrun-backend
 
 | Security Control | Status | Notes |
 |---|---|---|
-| Ingress = internal-and-cloud-load-balancing | ✅ | Direct *.run.app URL → 403 |
-| `allUsers` invoker removed | ✅ | Only compute SA + admin |
-| Dedicated minimal-privilege service account | ⚠️ | Still on default compute SA — migrate |
-| Secrets via Secret Manager (not env vars) | ⚠️ | No secrets currently, add before prod |
-| Binary Authorization | ⚠️ | Not yet configured — set up before prod |
-| CMEK encryption key | ⚠️ | Using Google-managed key — OK for dev |
-| VPC egress control | ⚠️ | No VPC connector — internet egress uncontrolled |
-| Container vulnerability scanning | ⚠️ | Enable on Artifact Registry |
-| Audit logging (Data Access) | ⚠️ | Enable DATA_READ/DATA_WRITE logs |
-| Cloud Armor WAF | ✅ | OWASP rules + rate limit active |
-| TLS / HTTPS | ⏳ | Cert PROVISIONING — add DNS A record `cloudrun.devsecopswithanshu.com → 8.232.5.119` |
-| Security response headers | ✅ | HSTS, X-Frame, nosniff active |
-| IAP | Optional | Add for human user access control |
+| Ingress = `internal-and-cloud-load-balancing` | ✅ Live | Direct `*.run.app` URL → 403 from internet |
+| `allUsers` invoker | ✅ Correct | Required for LB/NEG forwarding — security via ingress, not IAM alone |
+| Cloud Armor WAF | ✅ Live | OWASP SQLi/XSS/LFI/RCE rules + rate limit active |
+| HTTPS / TLS | ✅ Live | `cloudrun-ssl-cert` ACTIVE, `cloudrun.devsecopswithanshu.com` |
+| HTTP → HTTPS redirect | ✅ Live | Port 80 → 301 → HTTPS |
+| Security response headers | ✅ Live | HSTS, X-Frame-Options, nosniff, Referrer, Permissions-Policy |
+| Dedicated service account | ⚠️ Next step | Still on default compute SA — migrate before prod |
+| Secrets via Secret Manager | ⚠️ Next step | Add before handling any sensitive data |
+| Binary Authorization | ⚠️ Next step | Set up before prod — `docs/06-cloud-run-iam.md` |
+| CMEK encryption key | ⚠️ Next step | Google-managed key is fine for dev |
+| VPC egress control | ⚠️ Next step | Add Direct VPC Egress if service needs private resources |
+| Container vuln scanning | ⚠️ Next step | Enable on Artifact Registry |
+| Audit logging (Data Access) | ⚠️ Next step | Enable DATA_READ/DATA_WRITE logs |
+| IAP | Optional | Add for human user access with Google identity |
 
 ---
 
@@ -832,6 +833,7 @@ Backend Service: ext-cloudrun-backend
 
 | File | Covers |
 |---|---|
+| [docs/00-prerequisites.md](docs/00-prerequisites.md) | **Start here** — gcloud install, auth, APIs, project variables, common errors |
 | [docs/01-architecture.md](docs/01-architecture.md) | Full component architecture, network flows, GCP resource map |
 | [docs/02-cloud-armor.md](docs/02-cloud-armor.md) | Cloud Armor WAF deep dive — all rule types, Adaptive Protection, rate limiting |
 | [docs/03-https-tls.md](docs/03-https-tls.md) | HTTPS setup, Google-managed cert, TLS 1.3, SSL policy |
