@@ -1,9 +1,30 @@
-# Cloud Run Security — Complete Deep Dive
+# 🔐 Cloud Run Security — Complete Deep Dive
 
-### Project `avian-voice-433417-d5` · Region `europe-west1` · Service `hello`
+<p align="center">
+  <img src="https://img.shields.io/badge/Google_Cloud-4285F4?style=for-the-badge&logo=google-cloud&logoColor=white"/>
+  <img src="https://img.shields.io/badge/Cloud_Run-4285F4?style=for-the-badge&logo=google-cloud&logoColor=white"/>
+  <img src="https://img.shields.io/badge/Cloud_Armor_WAF-EA4335?style=for-the-badge&logo=google-cloud&logoColor=white"/>
+  <img src="https://img.shields.io/badge/TLS_1.3_HTTPS-34A853?style=for-the-badge&logo=letsencrypt&logoColor=white"/>
+  <img src="https://img.shields.io/badge/IAP_Zero_Trust-FBBC04?style=for-the-badge&logo=google&logoColor=black"/>
+  <img src="https://img.shields.io/badge/DevSecOps-FF6D00?style=for-the-badge&logo=security&logoColor=white"/>
+  <img src="https://img.shields.io/badge/Binary_Authorization-0F9D58?style=for-the-badge&logo=google-cloud&logoColor=white"/>
+</p>
 
-> A production-grade, end-to-end security hardening reference for **Google Cloud Run**.  
-> Covers every security layer: ingress control, IAM, IAP, Binary Authorization, CMEK, VPC, Secret Manager, Cloud Armor, TLS, container hardening, audit logging — with exact `gcloud` commands, Console UI steps, and the *why* behind every decision.
+<p align="center">
+  <strong>Project:</strong> <code>avian-voice-433417-d5</code> &nbsp;|&nbsp;
+  <strong>Region:</strong> <code>europe-west1</code> &nbsp;|&nbsp;
+  <strong>Live URL:</strong> <a href="https://cloudrun.devsecopswithanshu.com">cloudrun.devsecopswithanshu.com</a>
+</p>
+
+<p align="center">
+  A production-grade, end-to-end security hardening reference for <strong>Google Cloud Run</strong>.<br/>
+  Every layer documented: Ingress · IAM · IAP · Cloud Armor · HTTPS/TLS · Binary Authorization · CMEK · VPC · Secret Manager · Container hardening · Audit logging<br/>
+  <em>With exact <code>gcloud</code> commands, Console UI steps, and the why behind every decision.</em>
+</p>
+
+---
+
+> **New to GCP?** Start with [docs/00-prerequisites.md](docs/00-prerequisites.md) — gcloud install, auth, APIs, and project setup before running any command.
 
 ---
 
