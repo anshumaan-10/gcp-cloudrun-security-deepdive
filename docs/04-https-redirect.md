@@ -1,6 +1,6 @@
 # 04 — HTTP → HTTPS Redirect
 
-> **Status:** ⏳ Pending — run after SSL cert in `03-https-tls.md` is `ACTIVE`
+> **Status:** ✅ Live — `ext-cloudrun-http-redirect` URL map active. Port 80 → 301 → HTTPS.
 
 ---
 

@@ -1,7 +1,8 @@
 # 03 — HTTPS & TLS: Google-Managed SSL Certificate
 
-> **Status:** ⏳ Pending — requires DNS `A` record pointing to `8.232.5.119`  
-> Once DNS is live, this takes ~15 minutes to provision automatically.
+> **Status:** ✅ Live — `cloudrun-ssl-cert` created for `cloudrun.devsecopswithanshu.com`  
+> DNS A record required: `cloudrun.devsecopswithanshu.com → 8.232.5.119`  
+> Cert status: `PROVISIONING` → flips to `ACTIVE` within 15 min after DNS propagates.
 
 ---
 

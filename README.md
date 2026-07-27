@@ -799,8 +799,8 @@ Backend Service: ext-cloudrun-backend
 | Layer | Resource | Status |
 |---|---|---|
 | Cloud Armor WAF | `cloudrun-armor-policy` → `ext-cloudrun-backend` | ✅ Live |
-| TLS / HTTPS | Google-managed cert + HTTPS forwarding rule | ⏳ Set domain, run `docs/03-https-tls.md` |
-| HTTP redirect | Redirect URL map on port 80 | ⏳ After HTTPS cert is active |
+| TLS / HTTPS | `cloudrun-ssl-cert` → `cloudrun.devsecopswithanshu.com` | ⏳ PROVISIONING — add DNS A record → 8.232.5.119 |
+| HTTP redirect | `ext-cloudrun-http-redirect` URL map, port 80 → 301 | ✅ Live |
 | Security headers | `ext-cloudrun-backend` custom response headers | ✅ Live |
 | IAP | OAuth2 identity gate | Configure if needed — `docs/06-cloud-run-iam.md` |
 
@@ -822,7 +822,7 @@ Backend Service: ext-cloudrun-backend
 | Container vulnerability scanning | ⚠️ | Enable on Artifact Registry |
 | Audit logging (Data Access) | ⚠️ | Enable DATA_READ/DATA_WRITE logs |
 | Cloud Armor WAF | ✅ | OWASP rules + rate limit active |
-| TLS / HTTPS | ⏳ | Needs domain pointed to 8.232.5.119 |
+| TLS / HTTPS | ⏳ | Cert PROVISIONING — add DNS A record `cloudrun.devsecopswithanshu.com → 8.232.5.119` |
 | Security response headers | ✅ | HSTS, X-Frame, nosniff active |
 | IAP | Optional | Add for human user access control |
 
